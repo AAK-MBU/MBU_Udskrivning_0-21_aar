@@ -9,7 +9,9 @@ dependencies = [
     "mbu-dev-shared-components>=3.0.0",
     "mbu-rpa-core",
     "pillow",
-    "ruff"
+    "ruff",
+    "mbu-dev-shared-components[solteqtand, romexis]==4.2.0",
+    "mbu_rpa_core"
 ]
 
 [tool.uv.sources]
