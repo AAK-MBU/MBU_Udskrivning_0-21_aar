@@ -1,7 +1,8 @@
 [project]
-name = "process-template"
+name = "mbu-udskrivning-0-21-aar"
 version = "0.0.0"
-description = "Add your description here"
+description = "ATS"
+tags = ["ATS"]
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

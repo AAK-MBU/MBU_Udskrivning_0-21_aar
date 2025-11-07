@@ -33,6 +33,23 @@ def get_images_from_romexis(queue_element_data) -> tuple[str, str] | None:
     try:
         logger.info("Fetching images from Romexis database.")
         romexis_db_conn = get_rpa_constant("romexis_db_connstr")
+
+        # Enhance connection string to handle intermittent connectivity
+        # Use correct ODBC parameter names (with spaces, not underscores)
+        # Connection Timeout: Increase from default 15s to 30s
+        # MultipleActiveResultSets: Allow multiple active result sets
+        enhancements = []
+        if "Connection Timeout" not in romexis_db_conn:
+            enhancements.append("Connection Timeout=30")
+        if "MultipleActiveResultSets" not in romexis_db_conn:
+            enhancements.append("MultipleActiveResultSets=True")
+
+        if enhancements:
+            # Ensure connection string ends properly
+            conn_base = romexis_db_conn.rstrip(";")
+            romexis_db_conn = conn_base + ";" + ";".join(enhancements)
+            logger.info("Enhanced connection string with: %s", enhancements)
+
         romexis_db_handler = RomexisDbHandler(conn_str=romexis_db_conn)
         ssn = queue_element_data.get("patient_cpr")
         destination_path = os.path.join(config.TMP_FOLDER, ssn, "img")

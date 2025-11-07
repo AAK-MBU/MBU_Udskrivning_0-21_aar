@@ -5,7 +5,6 @@ This is the main entry point for the process
 import asyncio
 import logging
 import sys
-import time
 
 from automation_server_client import AutomationServer, Workqueue
 from mbu_rpa_core.exceptions import BusinessError, ProcessError
@@ -17,6 +16,10 @@ from processes.error_handling import ErrorContext, handle_error
 from processes.finalize_process import finalize_process
 from processes.process_item import process_item
 from processes.queue_handler import concurrent_add, retrieve_items_for_queue
+from processes.subprocesses.reset.clean_up import (
+    clean_up_download_folder,
+    clean_up_tmp_folder,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +106,9 @@ async def process_workqueue(workqueue: Workqueue):
                 )
                 error_count += 1
                 reset()
+            finally:
+                clean_up_tmp_folder()
+                clean_up_download_folder()
 
         break
 

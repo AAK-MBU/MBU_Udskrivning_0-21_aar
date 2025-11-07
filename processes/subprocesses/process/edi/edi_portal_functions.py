@@ -114,7 +114,11 @@ def edi_portal_check_contractor_id(
             contractor_id = extern_clinic_data[0]["contractorId"]
             clinic_phone_number = extern_clinic_data[0]["phoneNumber"]
 
-        edi_portal_click_next_button(sleep_time=2)
+        edi_portal_click_next_button(sleep_time=3)
+
+        root_web_area = wait_for_control(
+            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=30
+        )
 
         class_options = [
             "form-control filter_search",
@@ -124,10 +128,10 @@ def edi_portal_check_contractor_id(
         for class_name in class_options:
             try:
                 search_box = wait_for_control(
-                    auto.EditControl,
+                    root_web_area.EditControl,
                     {"ClassName": class_name},
                     search_depth=22,
-                    timeout=1,
+                    timeout=3,
                 )
             except TimeoutError:
                 continue
@@ -383,7 +387,7 @@ def edi_portal_add_content(
 
     try:
         root_web_area = wait_for_control(
-            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=14
+            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=30
         )
 
         subject_field = wait_for_control(
@@ -430,7 +434,7 @@ def edi_portal_upload_files(path_to_files: str) -> None:
     upload_dialog.SendKeys("{ENTER}")
 
     root_web_area = wait_for_control(
-        auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=14
+        auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=30
     )
 
     element_gone = False
@@ -479,7 +483,7 @@ def edi_portal_send_message() -> None:
     """
     try:
         root_web_area = wait_for_control(
-            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=14
+            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=30
         )
 
         send_message_button = wait_for_control(
@@ -507,7 +511,7 @@ def edi_portal_get_journal_sent_receip(subject: str) -> str:
     """
     try:
         root_web_area = wait_for_control(
-            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=14
+            auto.DocumentControl, {"AutomationId": "RootWebArea"}, search_depth=30
         )
 
         table_post_messages = wait_for_control(

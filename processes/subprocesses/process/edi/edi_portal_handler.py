@@ -2,8 +2,9 @@
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional
+from typing import Any
 
 from helpers.credential_constants import get_rpa_constant
 from processes.subprocesses.process.edi import (
@@ -21,7 +22,7 @@ class EdiContext:
     required for processing in the EDI portal handler.
 
     Attributes:
-        extern_clinic_data (Dict[str, Any]): External clinic data used in processing.
+        extern_clinic_data (list[Dict[str, Any]]): External clinic data used in processing.
         queue_element (Dict[str, Any]): Queue element containing relevant information.
         journal_note (str): Note to be added to the journal.
         path_to_files_for_upload (str): Path to the files that need to be uploaded.
@@ -29,20 +30,20 @@ class EdiContext:
         receipt_path (Optional[str]): Path to the receipt file. Defaults to None.
     """
 
-    extern_clinic_data: Dict[str, Any]
-    queue_element: Dict[str, Any]
+    extern_clinic_data: list[dict[str, Any]]
+    queue_element: dict[str, Any]
     path_to_files_for_upload: str
     subject: str = ""
     journal_note: str | None = None
-    value_data: Dict[str, Any] | None = None
-    receipt_path: Optional[str] | None = None
+    value_data: dict[str, Any] | None = None
+    receipt_path: str | None = None
 
 
 # A pipeline step is any callable that receives the context and operates on it
-Step = Callable[[EdiContext], Optional[bool]]
+Step = Callable[[EdiContext], bool | None]
 
 
-def edi_portal_handler(context: EdiContext) -> Optional[str]:
+def edi_portal_handler(context: EdiContext) -> str | None:
     """
     Executes the end-to-end EDI portal workflow using a Context object.
 
@@ -59,7 +60,7 @@ def edi_portal_handler(context: EdiContext) -> Optional[str]:
             Path to the renamed PDF receipt, or None on failure.
     """
     constant = get_rpa_constant("udskrivning_edi_portal_content")
-    if constant is None:
+    if not constant:
         logger.error(
             "Constant 'udskrivning_edi_portal_content' not found in the database."
         )
@@ -67,12 +68,11 @@ def edi_portal_handler(context: EdiContext) -> Optional[str]:
             "Constant 'udskrivning_edi_portal_content' not found in the database."
         )
 
-    # Data til edi_portal_content
-    context.value_data = (
-        json.loads(constant["value"])
-        if isinstance(constant["value"], str)
-        else constant["value"]
-    )
+    context.value_data = json.loads(constant) if isinstance(constant, str) else constant
+
+    if not context.value_data or "edi_portal_content" not in context.value_data:
+        logger.error("Invalid or missing 'edi_portal_content' data in constant.")
+        raise RuntimeError("Invalid or missing 'edi_portal_content' data in constant.")
 
     patient_name = context.queue_element.get("patient_name")
     base_subject = context.value_data["edi_portal_content"]["subject"]
@@ -103,7 +103,7 @@ def edi_portal_handler(context: EdiContext) -> Optional[str]:
         # Add journal content
         lambda ctx: edifuncs.edi_portal_add_content(
             queue_element=ctx.queue_element,
-            edi_portal_content=ctx.value_data["edi_portal_content"],
+            edi_portal_content=ctx.value_data["edi_portal_content"],  # type: ignore
             journal_continuation_text=ctx.journal_note,
             extern_clinic_data=ctx.extern_clinic_data,
         ),
